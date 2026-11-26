@@ -9,7 +9,7 @@ Wants=network-online.target
 
 [Service]
 User=ec2-user
-WorkingDirectory=/home/ec2-user/equipment-loan-api
+WorkingDirectory=/home/ec2-user/Individual_Project_Cloud_Akmal
 ExecStart=/usr/bin/node src/server.js
 Restart=always
 RestartSec=5
