@@ -1,0 +1,18 @@
+# systemd unit so the API keeps running after you close the terminal or reboot.
+# Install:  sudo cp deploy/equipment-loan-api.service /etc/systemd/system/
+#           sudo systemctl daemon-reload && sudo systemctl enable --now equipment-loan-api
+# Logs:     journalctl -u equipment-loan-api -f
+[Unit]
+Description=Equipment Loan API (Node.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ec2-user
+WorkingDirectory=/home/ec2-user/equipment-loan-api
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
