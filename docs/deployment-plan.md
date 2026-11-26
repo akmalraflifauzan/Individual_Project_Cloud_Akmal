@@ -1,56 +1,52 @@
-# Deployment Plan
+# Deployment Plan (Track A: Cloud VM)
 
-Target environment: **AWS Academy Learner Lab**, region **us-east-1 (N. Virginia)**.
+Target environment: **AWS Academy Lab Project (Cloud Web Application Builder) sandbox**, region **us-east-1**.
 
-## Learner Lab constraints that shape this plan
-
-| Constraint | Impact on design |
-|---|---|
-| Students cannot create IAM roles | Lambda runs with the pre-created **`LabRole`**. The least-privilege policy we would use in production is kept in `iam/lambda-dynamodb-policy.json` for documentation. |
-| Session credentials expire after a few hours | Deploy manually through the console for Week 12; no long-lived access keys are stored in the repo. |
-| Budget is limited | All services are pay-per-request (DynamoDB on-demand, Lambda, HTTP API), so idle cost is close to zero. |
-
-## Resource names
+## Resources
 
 | Resource | Name / setting |
 |---|---|
-| DynamoDB table | `EquipmentLoans`, partition key `loanId` (String), capacity mode On-demand |
-| Lambda function | `equipment-loan-api`, runtime Python 3.12, role `LabRole`, env `TABLE_NAME=EquipmentLoans` |
-| API Gateway | HTTP API `equipment-loan-http-api`, stage `$default` with auto-deploy |
-| Logs | CloudWatch log group `/aws/lambda/equipment-loan-api` (created automatically) |
+| VPC | `loan-vpc`, CIDR 10.0.0.0/16, 2 Availability Zones, 2 public + 2 private subnets, no NAT gateway |
+| Web security group | `loan-web-sg`: inbound TCP 3000 (API) from 0.0.0.0/0, TCP 22 (SSH) for administration |
+| DB security group | `loan-db-sg`: inbound TCP 3306 **only from `loan-web-sg`** |
+| DB subnet group | `loan-db-subnet-group`: the 2 private subnets |
+| RDS | MySQL 8.0, `loan-db`, db.t3.micro, 20 GB, single-AZ, **Public access: No** |
+| EC2 | `loan-api-server`, Amazon Linux 2023, t3.micro (or t2.micro), public subnet, public IP, user data `scripts/setup-ec2.sh` |
+| App | Node.js + Express on port 3000, managed by systemd (`deploy/equipment-loan-api.service`) |
+
+## Network and security design
+
+- EC2 sits in a **public subnet** (route to the Internet Gateway) so clients can reach the API.
+- RDS sits in **private subnets** (no route to the internet) and is not publicly accessible.
+- The database accepts connections only from instances that carry `loan-web-sg` (security-group reference, not an IP range).
+- Database credentials live in a `.env` file on the instance (permissions 600) and are never committed. Phase 2 moves them to AWS Secrets Manager.
 
 ## Phase 1 (Week 12): Provision and verify connectivity
 
-1. **Start the lab.** Open Learner Lab, click *Start Lab*, wait until the indicator is green, then click *AWS*. Confirm the region (top right) is `us-east-1`.
-2. **Create the table.** DynamoDB > Tables > *Create table*.
-   - Table name: `EquipmentLoans`
-   - Partition key: `loanId`, type String
-   - Table settings: *Customize settings* > Capacity mode **On-demand** (or keep defaults)
-   - Create, wait until status is *Active*.
-3. **Create the function.** Lambda > *Create function* > *Author from scratch*.
-   - Function name: `equipment-loan-api`
-   - Runtime: Python 3.12, Architecture: x86_64
-   - *Change default execution role* > **Use an existing role** > `LabRole`
-   - Create. In the *Code* tab, replace the contents of `lambda_function.py` with `src/app.py` and click **Deploy**. (Handler stays `lambda_function.lambda_handler`.)
-   - *Configuration* > *Environment variables* > add `TABLE_NAME` = `EquipmentLoans`.
-4. **Test the function directly (function test).** *Test* tab > create a test event from `events/create.json` > *Test*. Expect `statusCode: 201`. Then run `events/list.json`. Copy a `loanId` into `events/get.json`, `update.json`, `delete.json` and run them too.
-5. **Create the API (API route).** API Gateway > *Create API* > **HTTP API** > *Build*.
-   - Integrations: Lambda > `equipment-loan-api`
-   - API name: `equipment-loan-http-api`
-   - Routes (all to the same integration):
-     `POST /loans`, `GET /loans`, `GET /loans/{loanId}`, `PUT /loans/{loanId}`, `DELETE /loans/{loanId}`
-   - Stage: `$default`, auto-deploy on > *Create*.
-   - Copy the **Invoke URL**.
-6. **Test end to end.** Run `./scripts/test_api.sh <INVOKE_URL>` (or use Postman). Each step should return 200/201, and the last step 404.
-7. **Verify storage permissions.** DynamoDB > `EquipmentLoans` > *Explore table items*: the created loan appears after step 4/6. CloudWatch > Log groups > `/aws/lambda/equipment-loan-api`: invocation logs show the `routeKey` line.
+1. **VPC:** VPC console > Create VPC > *VPC and more*. Name `loan`, 2 AZs, 2 public subnets, 2 private subnets, NAT gateways None, VPC endpoints None.
+2. **Security groups:** create `loan-web-sg` and `loan-db-sg` in `loan-vpc` with the rules above.
+3. **DB subnet group:** RDS > Subnet groups > Create, select `loan-vpc` and its two private subnets.
+4. **RDS:** RDS > Create database > Standard create > MySQL 8.0 > Free tier/Sandbox template, settings as in the table. Disable Enhanced Monitoring and Performance Insights if the lab blocks them. Wait until status is *Available*, then copy the endpoint.
+5. **EC2:** Launch instance with the settings above and paste `scripts/setup-ec2.sh` into *User data*.
+6. **Deploy the app** (connect with EC2 Instance Connect):
+   ```bash
+   cat ~/setup-done.txt                      # confirms Node.js and MySQL client installed
+   git clone https://github.com/<user>/equipment-loan-api.git && cd equipment-loan-api
+   npm install --omit=dev
+   cp .env.example .env && nano .env && chmod 600 .env
+   mysql -h <RDS_ENDPOINT> -u admin -p < db/schema.sql
+   sudo cp deploy/equipment-loan-api.service /etc/systemd/system/
+   sudo systemctl daemon-reload && sudo systemctl enable --now equipment-loan-api
+   ```
+7. **Verify:** `curl http://<EC2_PUBLIC_IP>:3000/health` returns `"database":"connected"`, then run `./scripts/test_api.sh http://<EC2_PUBLIC_IP>:3000`.
 
-## Phase 2 (later weeks): Planned improvements
+## Phase 2 (later weeks)
 
-- Infrastructure as code with AWS SAM or CloudFormation (`template.yaml`) using `LabRole`, so the stack can be rebuilt in one command after each lab reset.
-- Add a Global Secondary Index on `status` to replace `Scan` with `Query` for the list filter.
-- Input schema validation and CORS settings for a simple web frontend.
-- API protection (API key / usage plan or JWT authorizer) once a frontend exists.
+- Application Load Balancer + Auto Scaling group across both public subnets.
+- Credentials in AWS Secrets Manager, read at startup using the instance role.
+- Restrict SSH to EC2 Instance Connect or Session Manager only; serve the API on port 80/443 behind the load balancer.
+- Automated RDS backups and Multi-AZ for production.
 
-## Rollback / cleanup
+## Cleanup
 
-Delete in reverse order: API Gateway API, Lambda function, DynamoDB table, CloudWatch log group. Ending the lab session stops billing for the session but does not delete resources.
+Terminate the EC2 instance, delete the RDS instance (skip final snapshot for the lab), then delete the DB subnet group, security groups, and VPC.
