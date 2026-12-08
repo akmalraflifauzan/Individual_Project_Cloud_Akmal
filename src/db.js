@@ -1,14 +1,15 @@
 // MySQL connection pool for Amazon RDS for MySQL.
-// Connection settings come from environment variables (see .env.example).
+// Pass a config object from src/config.js; without one, environment variables are used
+// (this keeps the integration tests and local runs working).
 const mysql = require('mysql2/promise');
 
-function createPool() {
+function createPool(config = {}) {
   return mysql.createPool({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME || 'equipment_loans',
+    host: config.host ?? process.env.DB_HOST,
+    port: Number(config.port ?? process.env.DB_PORT ?? 3306),
+    user: config.user ?? process.env.DB_USER,
+    password: config.password ?? process.env.DB_PASSWORD,
+    database: config.database ?? process.env.DB_NAME ?? 'equipment_loans',
     waitForConnections: true,
     connectionLimit: 10,
     connectTimeout: 10000,

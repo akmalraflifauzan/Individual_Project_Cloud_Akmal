@@ -2,7 +2,8 @@
 // Express app running on EC2, storing data in Amazon RDS for MySQL.
 //
 // Routes:
-//   GET    /health          checks that the app can reach the database
+//   GET    /health          checks that the app can reach the database and shows
+//                            which EC2 instance / AZ answered (useful behind the ALB)
 //   POST   /loans           create a loan
 //   GET    /loans           list loans (optional ?status=BORROWED)
 //   GET    /loans/:loanId   read one loan
@@ -51,7 +52,7 @@ function toLoan(row) {
   };
 }
 
-function createApp(pool) {
+function createApp(pool, instance = { instanceId: 'local', availabilityZone: 'local' }) {
   const app = express();
   app.use(express.json());
 
@@ -62,16 +63,16 @@ function createApp(pool) {
   });
 
   app.get('/', (req, res) => {
-    res.json({ service: 'equipment-loan-api', track: 'A (EC2 + RDS MySQL)', docs: '/health, /loans' });
+    res.json({ service: 'equipment-loan-api', track: 'A (ALB + Auto Scaling EC2 + RDS MySQL)', docs: '/health, /loans' });
   });
 
   // Connectivity check: EC2 -> RDS
   app.get('/health', async (req, res) => {
     try {
       const [rows] = await pool.query('SELECT NOW() AS dbTime, VERSION() AS dbVersion, DATABASE() AS dbName');
-      res.json({ status: 'ok', database: 'connected', ...rows[0] });
+      res.json({ status: 'ok', database: 'connected', ...rows[0], ...instance });
     } catch (err) {
-      res.status(503).json({ status: 'error', database: 'unreachable', code: err.code });
+      res.status(503).json({ status: 'error', database: 'unreachable', code: err.code, ...instance });
     }
   });
 
