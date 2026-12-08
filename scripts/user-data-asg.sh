@@ -9,17 +9,18 @@
 #   Never commit real values: this file in Git must keep the placeholders.
 #
 # CREDENTIALS
-#   Preferred: AWS Secrets Manager (set DB_SECRET_ID, leave DB_PASSWORD empty).
-#   The AWS Academy lab used for this project denies secretsmanager:CreateSecret,
-#   so the fallback is used: the password is passed here and written only to
-#   /home/ec2-user/<app>/.env with permission 600 (readable by the app user only).
+#   Used in the final deployment: AWS Secrets Manager. Set DB_SECRET_ID=loan-api/db
+#   and leave DB_PASSWORD empty; the app reads the secret at startup through the
+#   instance profile (LabInstanceProfile), so no password is stored on the instance.
+#   Fallback (for lab accounts that deny Secrets Manager): pass DB_PASSWORD here; it
+#   is written only to /home/ec2-user/<app>/.env with permission 600.
 set -euxo pipefail
 exec > >(tee /var/log/user-data.log) 2>&1
 
 DB_HOST="REPLACE_WITH_RDS_ENDPOINT"
 DB_USER="admin"
-DB_PASSWORD="REPLACE_WITH_DB_PASSWORD"   # leave empty when DB_SECRET_ID is used
-DB_SECRET_ID=""                           # e.g. loan-api/db, if Secrets Manager is allowed
+DB_PASSWORD=""                            # fallback only; keep empty when DB_SECRET_ID is set
+DB_SECRET_ID="loan-api/db"                # Secrets Manager secret name
 REPO_URL="https://github.com/akmalraflifauzan/Individual_Project_Cloud_Akmal.git"
 APP_DIR="/home/ec2-user/Individual_Project_Cloud_Akmal"
 

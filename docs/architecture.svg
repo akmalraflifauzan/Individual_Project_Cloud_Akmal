@@ -1,112 +1,134 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900" font-family="Liberation Sans, Arial, Helvetica, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="Liberation Sans, Arial, Helvetica, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
     </marker>
   </defs>
-  <rect width="1500" height="900" fill="#fff"/>
+  <rect width="1600" height="1000" fill="#fff"/>
 
-  <text x="40" y="50" font-size="26" font-weight="bold" fill="#111">Equipment Loan API: Cloud VM Architecture (Track A)</text>
-  <text x="40" y="80" font-size="16" fill="#444">Node.js + Express on Amazon EC2, Amazon RDS for MySQL in private subnets, custom VPC with security groups</text>
+  <text x="40" y="48" font-size="27" font-weight="bold" fill="#111">Equipment Loan API: As-built Architecture (Track A, Week 14)</text>
+  <text x="40" y="78" font-size="16" fill="#444">Application Load Balancer + EC2 Auto Scaling group across 2 Availability Zones, Amazon RDS for MySQL in private subnets, credentials in AWS Secrets Manager</text>
 
   <!-- Client -->
-  <rect x="30" y="300" width="170" height="150" rx="10" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
-  <text x="115" y="345" text-anchor="middle" font-size="19" font-weight="bold">Client</text>
-  <text x="115" y="372" text-anchor="middle" font-size="14" fill="#333">Postman / curl /</text>
-  <text x="115" y="392" text-anchor="middle" font-size="14" fill="#333">lab admin</text>
-  <text x="115" y="425" text-anchor="middle" font-size="13" fill="#555">(public internet)</text>
+  <rect x="30" y="400" width="170" height="130" rx="10" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
+  <text x="115" y="445" text-anchor="middle" font-size="19" font-weight="bold">Client</text>
+  <text x="115" y="471" text-anchor="middle" font-size="14" fill="#333">Browser / PowerShell</text>
+  <text x="115" y="491" text-anchor="middle" font-size="14" fill="#333">Postman / curl</text>
+  <text x="115" y="514" text-anchor="middle" font-size="13" fill="#555">HTTP :80</text>
+
+  <!-- GitHub -->
+  <rect x="30" y="830" width="170" height="110" rx="10" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
+  <text x="115" y="868" text-anchor="middle" font-size="18" font-weight="bold">GitHub repo</text>
+  <text x="115" y="893" text-anchor="middle" font-size="13" fill="#333">source code cloned by</text>
+  <text x="115" y="912" text-anchor="middle" font-size="13" fill="#333">EC2 user data at boot</text>
 
   <!-- AWS cloud -->
-  <rect x="240" y="110" width="1230" height="700" rx="14" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="10 6"/>
-  <text x="258" y="138" font-size="16" font-weight="bold">AWS Cloud: region us-east-1</text>
+  <rect x="240" y="100" width="1340" height="880" rx="14" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="10 6"/>
+  <text x="258" y="128" font-size="16" font-weight="bold">AWS Cloud: region us-east-1 (AWS Academy Lab Project sandbox)</text>
+
+  <!-- Regional services column -->
+  <rect x="1300" y="150" width="260" height="150" rx="10" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
+  <text x="1430" y="185" text-anchor="middle" font-size="17" font-weight="bold">AWS Secrets Manager</text>
+  <text x="1430" y="210" text-anchor="middle" font-size="14">secret: loan-api/db</text>
+  <text x="1430" y="232" text-anchor="middle" font-size="13" fill="#333">username, password, host</text>
+  <text x="1430" y="254" text-anchor="middle" font-size="13" fill="#333">read at app startup via</text>
+  <text x="1430" y="274" text-anchor="middle" font-size="13" fill="#333">IAM LabInstanceProfile</text>
+
+  <rect x="1300" y="330" width="260" height="120" rx="10" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
+  <text x="1430" y="365" text-anchor="middle" font-size="17" font-weight="bold">Amazon CloudWatch</text>
+  <text x="1430" y="390" text-anchor="middle" font-size="13" fill="#333">CPU metrics and alarms for</text>
+  <text x="1430" y="410" text-anchor="middle" font-size="13" fill="#333">target tracking (CPU 50%)</text>
+  <text x="1430" y="430" text-anchor="middle" font-size="13" fill="#333">ALB target health metrics</text>
+
+  <rect x="1300" y="480" width="260" height="150" rx="10" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
+  <text x="1430" y="515" text-anchor="middle" font-size="17" font-weight="bold">EC2 Auto Scaling</text>
+  <text x="1430" y="540" text-anchor="middle" font-size="14">loan-asg</text>
+  <text x="1430" y="562" text-anchor="middle" font-size="13" fill="#333">min 2 / desired 2 / max 3</text>
+  <text x="1430" y="584" text-anchor="middle" font-size="13" fill="#333">launch template loan-api-lt</text>
+  <text x="1430" y="606" text-anchor="middle" font-size="13" fill="#333">ELB health check, grace 180 s</text>
 
   <!-- VPC -->
-  <rect x="380" y="155" width="1070" height="635" rx="12" fill="none" stroke="#222" stroke-width="2.5"/>
-  <text x="398" y="182" font-size="17" font-weight="bold">VPC loan-vpc (10.0.0.0/16)</text>
+  <rect x="300" y="150" width="970" height="810" rx="12" fill="none" stroke="#222" stroke-width="2.5"/>
+  <text x="318" y="177" font-size="17" font-weight="bold">VPC loan-vpc (10.0.0.0/16)</text>
 
   <!-- IGW -->
-  <rect x="320" y="335" width="120" height="80" rx="8" fill="#e6e6e6" stroke="#222" stroke-width="2"/>
-  <text x="380" y="368" text-anchor="middle" font-size="14" font-weight="bold">Internet</text>
-  <text x="380" y="388" text-anchor="middle" font-size="14" font-weight="bold">Gateway</text>
+  <rect x="250" y="425" width="110" height="80" rx="8" fill="#e6e6e6" stroke="#222" stroke-width="2"/>
+  <text x="305" y="459" text-anchor="middle" font-size="14" font-weight="bold">Internet</text>
+  <text x="305" y="478" text-anchor="middle" font-size="14" font-weight="bold">Gateway</text>
 
   <!-- AZ columns -->
-  <rect x="470" y="198" width="460" height="575" rx="8" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="4 4"/>
-  <text x="485" y="220" font-size="14" fill="#444">Availability Zone us-east-1a</text>
-  <rect x="960" y="198" width="470" height="575" rx="8" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="4 4"/>
-  <text x="975" y="220" font-size="14" fill="#444">Availability Zone us-east-1b</text>
+  <rect x="390" y="195" width="420" height="745" rx="10" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="405" y="220" font-size="15" font-weight="bold" fill="#333">Availability Zone us-east-1a</text>
+  <rect x="830" y="195" width="420" height="745" rx="10" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="845" y="220" font-size="15" font-weight="bold" fill="#333">Availability Zone us-east-1b</text>
 
-  <!-- Public subnet A -->
-  <rect x="490" y="235" width="420" height="250" rx="8" fill="#f7f7f7" stroke="#222" stroke-width="1.8"/>
-  <text x="505" y="258" font-size="14" font-weight="bold">Public subnet A (10.0.0.0/20)</text>
-  <text x="505" y="276" font-size="12" fill="#555">route table: 0.0.0.0/0 to Internet Gateway</text>
-  <rect x="520" y="292" width="360" height="178" rx="8" fill="none" stroke="#222" stroke-width="1.6" stroke-dasharray="7 5"/>
-  <text x="532" y="311" font-size="12" font-weight="bold">Security group loan-web-sg</text>
-  <text x="532" y="327" font-size="11" fill="#444">in: TCP 3000 from 0.0.0.0/0, TCP 22 (admin SSH)</text>
-  <rect x="560" y="340" width="280" height="118" rx="8" fill="#fff" stroke="#222" stroke-width="2"/>
-  <rect x="560" y="340" width="280" height="34" rx="8" fill="#e6e6e6" stroke="#222" stroke-width="2"/>
-  <text x="700" y="363" text-anchor="middle" font-size="15" font-weight="bold">Amazon EC2: loan-api-server</text>
-  <text x="700" y="394" text-anchor="middle" font-size="13" fill="#333">Amazon Linux 2023, t3.micro</text>
-  <text x="700" y="414" text-anchor="middle" font-size="13" fill="#333">Node.js + Express, port 3000</text>
-  <text x="700" y="434" text-anchor="middle" font-size="12" fill="#555">systemd service, .env credentials</text>
-  <text x="700" y="451" text-anchor="middle" font-size="12" fill="#555">public IPv4 address</text>
+  <!-- Public subnets -->
+  <rect x="405" y="235" width="390" height="390" rx="8" fill="#fafafa" stroke="#222" stroke-width="1.5"/>
+  <text x="420" y="258" font-size="14" font-weight="bold">Public subnet 1 (route to IGW)</text>
+  <rect x="845" y="235" width="390" height="390" rx="8" fill="#fafafa" stroke="#222" stroke-width="1.5"/>
+  <text x="860" y="258" font-size="14" font-weight="bold">Public subnet 2 (route to IGW)</text>
 
-  <!-- Public subnet B -->
-  <rect x="980" y="235" width="430" height="250" rx="8" fill="#f7f7f7" stroke="#222" stroke-width="1.8"/>
-  <text x="995" y="258" font-size="14" font-weight="bold">Public subnet B (10.0.16.0/20)</text>
-  <text x="995" y="276" font-size="12" fill="#555">route table: 0.0.0.0/0 to Internet Gateway</text>
-  <text x="1195" y="370" text-anchor="middle" font-size="13" fill="#666">Reserved for Phase 2:</text>
-  <text x="1195" y="390" text-anchor="middle" font-size="13" fill="#666">Application Load Balancer +</text>
-  <text x="1195" y="410" text-anchor="middle" font-size="13" fill="#666">Auto Scaling group</text>
+  <!-- ALB spanning both -->
+  <rect x="470" y="280" width="700" height="100" rx="10" fill="#e9e9e9" stroke="#111" stroke-width="2.5"/>
+  <text x="820" y="315" text-anchor="middle" font-size="19" font-weight="bold">Application Load Balancer: loan-alb (internet-facing)</text>
+  <text x="820" y="340" text-anchor="middle" font-size="14">Listener HTTP :80 forwards to target group loan-tg (HTTP :3000, health check GET /health)</text>
+  <text x="820" y="362" text-anchor="middle" font-size="13" fill="#333">Security group loan-alb-sg: inbound TCP 80 from 0.0.0.0/0</text>
 
-  <!-- DB subnet group outline -->
-  <rect x="482" y="510" width="938" height="252" rx="10" fill="none" stroke="#555" stroke-width="1.5" stroke-dasharray="2 4"/>
-  <text x="1410" y="752" text-anchor="end" font-size="12" fill="#444">DB subnet group: loan-db-subnet-group</text>
+  <!-- EC2 a -->
+  <rect x="445" y="440" width="310" height="160" rx="10" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="600" y="472" text-anchor="middle" font-size="17" font-weight="bold">EC2 loan-api-asg</text>
+  <text x="600" y="496" text-anchor="middle" font-size="13">t3.micro, Amazon Linux 2023</text>
+  <text x="600" y="517" text-anchor="middle" font-size="13">Node.js + Express on :3000</text>
+  <text x="600" y="538" text-anchor="middle" font-size="13">managed by systemd (Restart=always)</text>
+  <text x="600" y="564" text-anchor="middle" font-size="12" fill="#333">SG loan-web-sg: TCP 3000 from loan-alb-sg only,</text>
+  <text x="600" y="582" text-anchor="middle" font-size="12" fill="#333">SSH 22 from EC2 Instance Connect 18.206.107.24/29</text>
 
-  <!-- Private subnet A -->
-  <rect x="490" y="520" width="420" height="215" rx="8" fill="#f0f0f0" stroke="#222" stroke-width="1.8"/>
-  <text x="505" y="543" font-size="14" font-weight="bold">Private subnet A (10.0.128.0/20)</text>
-  <text x="505" y="561" font-size="12" fill="#555">route table: local only (no internet route)</text>
-  <rect x="520" y="574" width="360" height="150" rx="8" fill="none" stroke="#222" stroke-width="1.6" stroke-dasharray="7 5"/>
-  <text x="532" y="593" font-size="12" font-weight="bold">Security group loan-db-sg</text>
-  <text x="532" y="609" font-size="11" fill="#444">in: TCP 3306 only from loan-web-sg</text>
-  <rect x="560" y="620" width="280" height="96" rx="8" fill="#fff" stroke="#222" stroke-width="2"/>
-  <rect x="560" y="620" width="280" height="34" rx="8" fill="#e6e6e6" stroke="#222" stroke-width="2"/>
-  <text x="700" y="643" text-anchor="middle" font-size="15" font-weight="bold">Amazon RDS for MySQL</text>
-  <text x="700" y="674" text-anchor="middle" font-size="13" fill="#333">loan-db, MySQL 8.0, db.t3.micro</text>
-  <text x="700" y="694" text-anchor="middle" font-size="12" fill="#555">database equipment_loans, table loans</text>
-  <text x="700" y="710" text-anchor="middle" font-size="12" fill="#555">Public access: No</text>
+  <!-- EC2 b -->
+  <rect x="885" y="440" width="310" height="160" rx="10" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="1040" y="472" text-anchor="middle" font-size="17" font-weight="bold">EC2 loan-api-asg</text>
+  <text x="1040" y="496" text-anchor="middle" font-size="13">t3.micro, Amazon Linux 2023</text>
+  <text x="1040" y="517" text-anchor="middle" font-size="13">Node.js + Express on :3000</text>
+  <text x="1040" y="538" text-anchor="middle" font-size="13">managed by systemd (Restart=always)</text>
+  <text x="1040" y="564" text-anchor="middle" font-size="12" fill="#333">SG loan-web-sg: TCP 3000 from loan-alb-sg only,</text>
+  <text x="1040" y="582" text-anchor="middle" font-size="12" fill="#333">SSH 22 from EC2 Instance Connect 18.206.107.24/29</text>
 
-  <!-- Private subnet B -->
-  <rect x="980" y="520" width="430" height="215" rx="8" fill="#f0f0f0" stroke="#222" stroke-width="1.8"/>
-  <text x="995" y="543" font-size="14" font-weight="bold">Private subnet B (10.0.144.0/20)</text>
-  <text x="995" y="561" font-size="12" fill="#555">route table: local only (no internet route)</text>
-  <text x="1195" y="635" text-anchor="middle" font-size="13" fill="#666">Second AZ required by the DB subnet group;</text>
-  <text x="1195" y="655" text-anchor="middle" font-size="13" fill="#666">standby replica location if Multi-AZ</text>
-  <text x="1195" y="675" text-anchor="middle" font-size="13" fill="#666">is enabled in Phase 2</text>
+  <!-- Private subnets -->
+  <rect x="405" y="660" width="390" height="265" rx="8" fill="#f2f2f2" stroke="#222" stroke-width="1.5"/>
+  <text x="420" y="683" font-size="14" font-weight="bold">Private subnet 1 (no internet route)</text>
+  <rect x="845" y="660" width="390" height="265" rx="8" fill="#f2f2f2" stroke="#222" stroke-width="1.5"/>
+  <text x="860" y="683" font-size="14" font-weight="bold">Private subnet 2 (no internet route)</text>
 
-  <!-- Flows -->
-  <line x1="200" y1="360" x2="315" y2="360" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
-  <line x1="315" y1="395" x2="204" y2="395" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
-  <text x="258" y="352" text-anchor="middle" font-size="13" font-weight="bold">1</text>
-  <text x="258" y="415" text-anchor="middle" font-size="13" font-weight="bold">6</text>
-  <text x="115" y="475" text-anchor="middle" font-size="12" fill="#333">HTTP :3000, JSON</text>
+  <!-- RDS -->
+  <rect x="445" y="710" width="310" height="190" rx="10" fill="#fff" stroke="#111" stroke-width="2.5"/>
+  <text x="600" y="745" text-anchor="middle" font-size="17" font-weight="bold">Amazon RDS for MySQL</text>
+  <text x="600" y="770" text-anchor="middle" font-size="14">loan-db (db.t3.micro, MySQL 8.4)</text>
+  <text x="600" y="792" text-anchor="middle" font-size="13">database equipment_loans, table loans</text>
+  <text x="600" y="814" text-anchor="middle" font-size="13">Publicly accessible: No</text>
+  <text x="600" y="840" text-anchor="middle" font-size="12" fill="#333">SG loan-db-sg: TCP 3306 from loan-web-sg only</text>
+  <text x="600" y="862" text-anchor="middle" font-size="12" fill="#333">DB subnet group spans both private subnets</text>
+  <text x="600" y="882" text-anchor="middle" font-size="12" fill="#333">(single-AZ to stay within lab budget)</text>
 
-  <path d="M440,360 L470,360 L470,375 L555,375" fill="none" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
-  <path d="M555,430 L455,430 L455,415" fill="none" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
-  <text x="510" y="368" text-anchor="middle" font-size="13" font-weight="bold">2</text>
-  <text x="510" y="447" text-anchor="middle" font-size="13" font-weight="bold">5</text>
+  <rect x="885" y="760" width="310" height="90" rx="10" fill="none" stroke="#777" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="1040" y="797" text-anchor="middle" font-size="14" fill="#555">Reserved for RDS Multi-AZ standby</text>
+  <text x="1040" y="820" text-anchor="middle" font-size="13" fill="#555">(production option, not enabled)</text>
 
-  <line x1="780" y1="458" x2="780" y2="615" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
-  <line x1="820" y1="615" x2="820" y2="462" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
-  <text x="770" y="503" text-anchor="end" font-size="12" fill="#222"><tspan font-weight="bold" font-size="13">3</tspan>  SQL query over TCP 3306</text>
-  <text x="830" y="503" font-size="12" fill="#222"><tspan font-weight="bold" font-size="13">4</tspan>  result rows</text>
-
-  <!-- Legend -->
-  <g font-size="13" fill="#222">
-    <line x1="40" y1="840" x2="90" y2="840" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
-    <text x="100" y="845">Request / data flow</text>
-    <rect x="260" y="830" width="40" height="20" rx="4" fill="none" stroke="#222" stroke-width="1.6" stroke-dasharray="7 5"/>
-    <text x="310" y="845">Security group</text>
-    <text x="40" y="875" fill="#333">Flow: (1) client sends HTTP request; (2) Internet Gateway routes it to EC2 in the public subnet; (3) Express app queries RDS on port 3306; (4) MySQL returns rows; (5) app builds JSON; (6) response returns to client</text>
-  </g>
-</svg>
+  <!-- Arrows -->
+  <line x1="200" y1="465" x2="248" y2="465" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="360" y1="465" x2="470" y2="340" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="660" y1="380" x2="620" y2="438" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="980" y1="380" x2="1020" y2="438" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
+  <text x="560" y="415" font-size="12" fill="#333">:3000</text>
+  <text x="1030" y="415" font-size="12" fill="#333">:3000</text>
+  <line x1="600" y1="600" x2="600" y2="708" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
+  <path d="M1040,600 L1040,640 L700,640 L700,708" fill="none" stroke="#222" stroke-width="2.5" marker-end="url(#arr)"/>
+  <text x="612" y="655" font-size="12" fill="#333">MySQL :3306</text>
+  <!-- to Secrets Manager -->
+  <path d="M1195,470 L1255,470 L1255,225 L1298,225" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+  <text x="1249" y="330" font-size="12" fill="#333" transform="rotate(-90 1249 330)">GetSecretValue</text>
+  <!-- ASG manages EC2 -->
+  <path d="M1298,555 L1200,555" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="3 4" marker-end="url(#arr)"/>
+  <text x="1430" y="652" text-anchor="middle" font-size="12" fill="#333">launches and replaces EC2 instances</text>
+  <!-- GitHub -->
+  <path d="M200,885 L380,885 L380,560 L443,560" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+  <text x="115" y="962" text-anchor="middle" font-size="12" fill="#333">git clone at instance boot</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmMzMxZmQ3NC1mMjJiLTQ3ODAtYjkyZS02OTRmODY5MWIxZjUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaHUlpw7j++aLy/unqpaxFosAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpiNGE5Nzc1My1jZTE2LTQ1NTMtYTNiMi1lZWMxNjczODRiYjJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo8nfxw/3OEb8y4NXC3+3V6gAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggNTS87SwnoTKjSDcnuW9nBWSV0S0WIeBHq4jjO0VP/dOkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaNcaRQ73hJjiTfpsnj1HMM4AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIGetL8TBHL7ddJ3lX23ITDxe1/h74bMRvB/p8H8tSyxKZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSnUZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmYzMzFmZDc0LWYyMmItNDc4MC1iOTJlLTY5NGY4NjkxYjFmNS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjEzZTgyNWJlLTNhYzUtNDg1MC05ZDYxLTYxYWRjM2MyYzU5YnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA1NLztLCehMqNINye5b2cFZJXRLRYh4EeriOM7RU/906JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggDTWf3ZQOBMUon4sTncSoQOTdLesyC+YKQ7UdgqGuApCiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggINkyrBaJSP1+OSVfQPJl2SIlnu9su7/MSHtf8PlP6XV0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQAoTVJWdQf3MFr2SQJ53uXQksYPdsGvTtNdWHWy1xGKvpNb57vqXMuLw2brdyKYJk+xYB2TL1525O/xd6eQ/TDA=</c2pa:manifest></metadata></svg>

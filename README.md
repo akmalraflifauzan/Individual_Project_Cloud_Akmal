@@ -1,22 +1,79 @@
-# Equipment Loan API (AWS Cloud VM)
+# Equipment Loan API on AWS (Track A: Cloud VM)
 
-Individual project for AWS Cloud Computing, **Track A: Cloud VM**.
-A REST API for recording laboratory equipment loans (who borrowed which device, when it is due, and whether it has been returned).
+Individual project for the Cloud Computing course (UGM DTETI).
+Author: Akmal Rafli Fauzan, NIU 533033.
 
-**Stack:** Node.js + Express on **Amazon EC2** (public subnet) → **Amazon RDS for MySQL** (private subnets), inside a custom **VPC** with security groups.
+A REST API for recording laboratory equipment loans: who borrowed which device, when it is due, and whether it has been returned. The API runs on Amazon EC2 instances in an Auto Scaling group behind an Application Load Balancer, stores its data in Amazon RDS for MySQL in private subnets, and reads its database credentials from AWS Secrets Manager.
 
-> Note: the project started on Track C (serverless). It moved to Track A because the available AWS Academy lab accounts do not allow `dynamodb:CreateTable`. Use case, entity, and endpoints stayed the same.
+- Live endpoint during the demo: `http://loan-alb-551678872.us-east-1.elb.amazonaws.com` (resources are deleted after grading evidence is captured, see [Cleanup](#cleanup))
+- Demo video: see the submission document
+- Evidence (screenshots and test outputs): [docs/evidence](docs/evidence/README.md)
+
+## Architecture (as built)
 
 ![Architecture](docs/architecture.png)
 
-## Data entity: `Loan` (table `loans`)
+Request flow: the client calls the load balancer on HTTP port 80. The ALB forwards to one of the healthy EC2 instances on port 3000 (target group `loan-tg`, health check `GET /health`). The instance runs the Node.js app under systemd, reads the database credentials from Secrets Manager at startup, and queries RDS MySQL on port 3306 inside the VPC.
 
-| Field (API) | Column (MySQL) | Type | Notes |
+| Layer | Resource | Configuration |
+|---|---|---|
+| Network | VPC `loan-vpc` | 10.0.0.0/16, 2 Availability Zones (us-east-1a, us-east-1b), 2 public + 2 private subnets, Internet Gateway, no NAT gateway |
+| Entry point | Application Load Balancer `loan-alb` | Internet-facing, both public subnets, listener HTTP 80 forwarding to `loan-tg` |
+| Compute | Auto Scaling group `loan-asg` | Launch template `loan-api-lt` (Amazon Linux 2023, t3.micro, `LabInstanceProfile`, user data `scripts/user-data-asg.sh`), min 2 / desired 2 / max 3, both public subnets, ELB health checks with 180 s grace period, target tracking policy at 50% average CPU |
+| Health | Target group `loan-tg` | HTTP 3000, health check `/health`, healthy threshold 2, interval 10 s |
+| Database | Amazon RDS for MySQL `loan-db` | db.t3.micro, MySQL 8.4, DB subnet group on both private subnets, Publicly accessible: No |
+| Secrets | AWS Secrets Manager `loan-api/db` | RDS credentials (username, password, host), read by the app through the instance role |
+| Monitoring | Amazon CloudWatch | EC2 CPU metrics and alarms used by the target tracking policy, ALB target health |
+
+### Security groups
+
+| Security group | Inbound rules | Purpose |
+|---|---|---|
+| `loan-alb-sg` | TCP 80 from 0.0.0.0/0 | Only the load balancer is public |
+| `loan-web-sg` | TCP 3000 from `loan-alb-sg`; TCP 22 from 18.206.107.24/29 (EC2 Instance Connect, us-east-1) | Instances accept app traffic only from the ALB; SSH only through the console |
+| `loan-db-sg` | TCP 3306 from `loan-web-sg` | Database accepts connections only from the app instances |
+
+## AWS services used
+
+| Service | Used for |
+|---|---|
+| Amazon VPC | Isolated network, public and private subnets, route tables, Internet Gateway, security groups |
+| Amazon EC2 | Virtual machines that run the API |
+| EC2 Auto Scaling | Keeps 2 instances running across 2 AZs, replaces unhealthy instances, scales out on CPU |
+| Elastic Load Balancing (ALB) | Single public endpoint, spreads traffic, removes unhealthy instances from rotation |
+| Amazon RDS for MySQL | Managed relational database for loan records |
+| AWS Secrets Manager | Stores database credentials outside the code and the instances |
+| AWS IAM | Instance profile (`LabInstanceProfile` / `LabRole`) that lets instances read the secret |
+| Amazon CloudWatch | Metrics and alarms behind the scaling policy and health monitoring |
+
+## API endpoints
+
+Base URL: `http://<ALB_DNS_NAME>`
+
+| Operation | Method and path | Description | Responses |
+|---|---|---|---|
+| Health | `GET /health` | Checks the database connection and shows which instance and AZ answered | 200, 503 |
+| Create | `POST /loans` | Record a new loan (status starts as `BORROWED`) | 201, 400 |
+| List | `GET /loans` | List loans, optional filter `?status=BORROWED\|RETURNED\|OVERDUE` | 200, 400 |
+| Read | `GET /loans/:loanId` | Get one loan | 200, 404 |
+| Update | `PUT /loans/:loanId` | Update fields, for example `{"status":"RETURNED"}` sets `returnDate` | 200, 400, 404 |
+| Delete | `DELETE /loans/:loanId` | Delete a loan | 200, 404 |
+
+Example:
+
+```bash
+curl -X POST http://<ALB_DNS_NAME>/loans -H "Content-Type: application/json" \
+  -d '{"equipmentName":"Multimeter Fluke 115","borrowerName":"Akmal","borrowerId":"24/533033/TK/59053","dueDate":"2026-12-15"}'
+```
+
+Data entity `Loan` (table `equipment_loans.loans`):
+
+| Field (API) | Column | Type | Notes |
 |---|---|---|---|
 | `loanId` | `loan_id` | CHAR(36) | Primary key, UUID generated by the API |
 | `equipmentName` | `equipment_name` | VARCHAR(150) | Required |
 | `borrowerName` | `borrower_name` | VARCHAR(100) | Required |
-| `borrowerId` | `borrower_id` | VARCHAR(50) | Required, student ID (NIM) |
+| `borrowerId` | `borrower_id` | VARCHAR(50) | Required (student ID) |
 | `loanDate` | `loan_date` | DATE | Defaults to today |
 | `dueDate` | `due_date` | DATE | Required, YYYY-MM-DD |
 | `returnDate` | `return_date` | DATE | Set when status becomes `RETURNED` |
@@ -24,61 +81,103 @@ A REST API for recording laboratory equipment loans (who borrowed which device, 
 | `notes` | `notes` | VARCHAR(500) | Optional |
 | `createdAt`, `updatedAt` | `created_at`, `updated_at` | TIMESTAMP | Set by MySQL |
 
-## Endpoints
-
-| CRUD | Method & path | Description | Success |
-|---|---|---|---|
-| Create | `POST /loans` | Record a new loan | 201 |
-| Read | `GET /loans` | List loans, optional `?status=BORROWED` | 200 |
-| Read | `GET /loans/:loanId` | Get one loan | 200 / 404 |
-| Update | `PUT /loans/:loanId` | Update fields, e.g. mark as returned | 200 / 404 |
-| Delete | `DELETE /loans/:loanId` | Delete a loan record | 200 / 404 |
-| (check) | `GET /health` | Confirms EC2 can reach RDS | 200 / 503 |
-
-```bash
-curl -X POST http://<EC2_PUBLIC_IP>:3000/loans -H "Content-Type: application/json" \
-  -d '{"equipmentName":"Multimeter Fluke 115","borrowerName":"Akmal","borrowerId":"24/533033/TK/59053","dueDate":"2026-12-04"}'
-```
-
 ## Repository structure
 
 ```
 .
-├── src/server.js                    Entry point (loads .env, starts server)
-├── src/app.js                       Express routes and validation
-├── src/db.js                        MySQL connection pool
-├── db/schema.sql                    Database and table definition
-├── scripts/setup-ec2.sh             EC2 user data (installs Node.js, Git, MySQL client)
-├── scripts/test_api.sh              End-to-end curl test against the deployed API
-├── deploy/equipment-loan-api.service systemd unit to keep the API running
-├── tests/app.test.js                Integration tests (needs a MySQL database)
-├── .env.example                     Environment variable template
-├── docs/architecture.png            Architecture diagram
-├── docs/deployment-plan.md          Step-by-step deployment plan
-└── docs/evidence/                   AWS screenshots and test outputs
+├── src/server.js                      Entry point: loads settings, creates the DB pool, starts the server
+├── src/config.js                      Reads DB credentials from Secrets Manager (or .env locally) and EC2 instance metadata
+├── src/app.js                         Express routes, validation, error handling
+├── src/db.js                          MySQL connection pool
+├── db/schema.sql                      Database and table definition (idempotent)
+├── deploy/equipment-loan-api.service  systemd unit (Restart=always)
+├── scripts/user-data-asg.sh           Launch template user data: install, clone, configure, start
+├── scripts/setup-ec2.sh               Week 12 user data for the single instance (kept for history)
+├── scripts/test_api.ps1               Functional test through the ALB (PowerShell)
+├── scripts/watch_health.ps1           Calls /health every second (load balancing and failover test)
+├── scripts/test_persistence.ps1       Creates a record before a failure and reads it back after recovery
+├── scripts/test_api.sh                Week 12 curl test (bash)
+├── tests/app.test.js                  Integration tests against a MySQL database
+├── .env.example                       Environment variable template (no real values)
+├── docs/architecture.png / .svg       As-built architecture diagram
+└── docs/evidence/                     Screenshots and test outputs
 ```
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env            # point DB_HOST to a local MySQL
+cp .env.example .env              # point DB_HOST, DB_USER, DB_PASSWORD to a local MySQL
 mysql -u root -p < db/schema.sql
-npm start                       # http://localhost:3000/health
-npm test                        # integration tests
+npm start                         # http://localhost:3000/health
+npm test                          # integration tests
 ```
 
-## Deploy
+## Deployment (step by step)
 
-See [docs/deployment-plan.md](docs/deployment-plan.md).
+All steps use the AWS Management Console in region us-east-1. Steps 1 to 4 were done in Week 12 and are reused.
 
-## Security notes
+1. **VPC.** VPC console, Create VPC, *VPC and more*: name `loan`, 2 AZs, 2 public and 2 private subnets, NAT gateways None, VPC endpoints None, DNS hostnames and resolution enabled.
+2. **Database security group and subnet group.** Create `loan-db-sg` in `loan-vpc` (inbound MySQL 3306 from `loan-web-sg`). RDS console, Subnet groups, create one with the two private subnets.
+3. **RDS.** Create database, MySQL, Free tier / Sandbox template, identifier `loan-db`, db.t3.micro, the private subnet group, Public access No, security group `loan-db-sg`. Wait for *Available* and copy the endpoint.
+4. **Schema.** From any instance in the VPC: `mysql -h <RDS_ENDPOINT> -u admin -p < db/schema.sql` (the Week 12 instance was used; the user data can also create it).
+5. **Secret.** Secrets Manager, Store a new secret, *Credentials for Amazon RDS database*, user `admin` and the RDS password, select `loan-db`, name `loan-api/db`, rotation off.
+6. **Security groups.**
+   - `loan-alb-sg` in `loan-vpc`: inbound HTTP 80 from 0.0.0.0/0.
+   - `loan-web-sg` in `loan-vpc`: inbound TCP 3000 from `loan-alb-sg`, SSH 22 from 18.206.107.24/29.
+7. **Launch template** `loan-api-lt`: tick the Auto Scaling guidance option, Amazon Linux 2023, t3.micro, no key pair, network interface with auto-assign public IP enabled and security group `loan-web-sg`, IAM instance profile `LabInstanceProfile`, user data = `scripts/user-data-asg.sh` with `DB_HOST` set to the RDS endpoint **in the console only** (`DB_SECRET_ID=loan-api/db`, `DB_PASSWORD` empty).
+8. **Target group** `loan-tg`: type Instances, HTTP 3000, `loan-vpc`, health check path `/health`, healthy threshold 2, interval 10 s. Do not register targets.
+9. **Load balancer** `loan-alb`: Application Load Balancer, internet-facing, IPv4, `loan-vpc`, both public subnets, security group `loan-alb-sg` only, listener HTTP 80 forwarding to `loan-tg`.
+10. **Auto Scaling group** `loan-asg`: launch template `loan-api-lt`, `loan-vpc`, both public subnets, attach to `loan-tg`, turn on ELB health checks, grace period 180 s, desired 2 / min 2 / max 3, target tracking on average CPU 50%, tag `Name=loan-api-asg`.
+11. **Verify.** Wait until both targets in `loan-tg` are *healthy*, then open `http://<ALB_DNS_NAME>/health` and run:
 
-- RDS is in private subnets with **Public access: No**; port 3306 accepts traffic only from the web security group.
-- Credentials are kept in `.env` on the server (ignored by Git). Planned: AWS Secrets Manager.
-- All SQL uses parameterized queries (`?` placeholders) to prevent SQL injection.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\test_api.ps1 -Api http://<ALB_DNS_NAME>
+```
+
+## Testing summary
+
+Full screenshots are in [docs/evidence](docs/evidence/README.md).
+
+| Area | Test | Result |
+|---|---|---|
+| Functionality | `test_api.ps1`: health, create, list, read, update, filter, delete | 200, 201, 200, 200, 200, 200, 200, then 404 after delete |
+| Validation | Missing fields, invalid date, unknown id, invalid status filter | 400, 400, 404, 400 |
+| Load balancing | `watch_health.ps1`, 1 request per second | Responses alternate between instances in us-east-1a and us-east-1b |
+| Failure and recovery | Terminate one Auto Scaling instance while traffic runs | 5 of 171 requests failed in a window of about 15 s; the other instance kept serving; Auto Scaling launched a replacement immediately and it was healthy and serving after about 2 minutes, with no manual action |
+| Data persistence | Create a loan, replace the instance, read the loan again | Record still present, served by a different instance |
+| Security: database | `Test-NetConnection <RDS endpoint> -Port 3306` from the internet | Resolves to private IP 10.0.142.88, connection fails |
+| Security: instance access | Direct `http://<instance-public-ip>:3000/health` before and after restricting `loan-web-sg` | Reachable before, timeout after; ALB still works |
+| Security: SQL injection | `' OR '1'='1` payloads in path and query string | 404 and 400; parameterized queries, no data leaked |
+| Security: credentials | `git grep -i -E "password\|secret"` | Only variable names and placeholders |
+
+## Design decisions and trade-offs
+
+- **EC2 + ALB + Auto Scaling instead of serverless.** The project started on Track C (API Gateway, Lambda, DynamoDB), but the AWS Academy lab accounts deny `dynamodb:CreateTable`. EC2 with Auto Scaling gives the same availability goal with services the lab allows, at the cost of managing the OS and paying for instances that run all the time.
+- **Two instances in two AZs.** One instance is cheaper, but a single instance or AZ failure would take the API down. With two, the failure test showed the API stayed available.
+- **ALB health checks plus Auto Scaling.** Unhealthy instances are removed from traffic and replaced automatically. The trade-off is a short window (about 15 s in the test) before the ALB marks a terminated instance unhealthy; a shorter health check interval or connection draining tuning would reduce the failed requests further.
+- **RDS instead of MySQL on EC2.** Managed backups, patching and a stable endpoint; data survives any instance replacement. Single-AZ was chosen to stay within the lab budget. Multi-AZ would add a standby in the second private subnet for database failover at roughly double the database cost.
+- **Instances in public subnets, no NAT gateway.** Instances need internet access at boot (package install, `git clone`). A NAT gateway would let them sit in private subnets but costs about USD 32 per month plus data. The exposure is limited by `loan-web-sg`, which only accepts port 3000 from the ALB and SSH from the EC2 Instance Connect range.
+- **Secrets Manager.** Credentials are not in the code, the repository, the launch template, or on disk. The app reads them at startup through the instance role. Cost is USD 0.40 per secret per month.
+- **HTTP only.** HTTPS would need an ACM certificate and a domain name, which the lab does not provide. In production the ALB listener would use HTTPS 443 with an HTTP-to-HTTPS redirect.
+
+## Cleanup
+
+Delete in this order so that nothing keeps running or blocks a deletion (EC2 console unless stated):
+
+1. **Auto Scaling group** `loan-asg`: Actions, Delete. This also terminates its instances. Wait until they are terminated.
+2. **Load balancer** `loan-alb`: Actions, Delete load balancer.
+3. **Target group** `loan-tg`: Actions, Delete.
+4. **Launch template** `loan-api-lt`: Actions, Delete template.
+5. **Week 12 instance** `loan-api-server`, if still running: Instance state, Terminate.
+6. **RDS** `loan-db`: RDS console, Actions, Delete, untick final snapshot, acknowledge, confirm. Then delete the DB subnet group.
+7. **Secret** `loan-api/db`: Secrets Manager, Actions, Delete secret (minimum 7-day recovery window).
+8. **Security groups** `loan-alb-sg`, `loan-web-sg`, `loan-db-sg` (after the resources above are gone).
+9. **VPC** `loan-vpc`: VPC console, Actions, Delete VPC (also removes its subnets, route tables and Internet Gateway).
+10. In the lab page, choose **End Lab**.
 
 ## Progress
 
-- [x] Week 12: design, starter code, VPC/EC2/RDS provisioned and connectivity verified
-- [ ] Next: load balancer + Auto Scaling, Secrets Manager, frontend
+- [x] Week 12: design, VPC, EC2, RDS provisioned and connectivity verified
+- [x] Week 14: Secrets Manager, launch template, Application Load Balancer, Auto Scaling group across 2 AZs
+- [x] Week 14: functional, persistence, security and failure/recovery tests with evidence
