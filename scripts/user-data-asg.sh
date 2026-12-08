@@ -1,18 +1,25 @@
 #!/bin/bash
 # EC2 user data for the Auto Scaling launch template (Amazon Linux 2023).
-# Every new instance the Auto Scaling group starts runs this script, so it must
-# install and start the API with no manual steps.
+# Every new instance the Auto Scaling group starts runs this script, so it
+# installs, configures and starts the API with no manual steps.
 #
-# Before pasting into the launch template, replace the two values below:
-#   DB_HOST       the RDS endpoint
-#   DB_SECRET_ID  the name of the Secrets Manager secret holding username/password
-# The instance must use an IAM instance profile that may read that secret
-# (in AWS Academy labs: LabInstanceProfile / LabRole).
+# HOW TO USE
+#   Paste this script into the launch template (Advanced details > User data)
+#   and replace the REPLACE_... values IN THE CONSOLE ONLY.
+#   Never commit real values: this file in Git must keep the placeholders.
+#
+# CREDENTIALS
+#   Preferred: AWS Secrets Manager (set DB_SECRET_ID, leave DB_PASSWORD empty).
+#   The AWS Academy lab used for this project denies secretsmanager:CreateSecret,
+#   so the fallback is used: the password is passed here and written only to
+#   /home/ec2-user/<app>/.env with permission 600 (readable by the app user only).
 set -euxo pipefail
 exec > >(tee /var/log/user-data.log) 2>&1
 
 DB_HOST="REPLACE_WITH_RDS_ENDPOINT"
-DB_SECRET_ID="REPLACE_WITH_SECRET_NAME"
+DB_USER="admin"
+DB_PASSWORD="REPLACE_WITH_DB_PASSWORD"   # leave empty when DB_SECRET_ID is used
+DB_SECRET_ID=""                           # e.g. loan-api/db, if Secrets Manager is allowed
 REPO_URL="https://github.com/akmalraflifauzan/Individual_Project_Cloud_Akmal.git"
 APP_DIR="/home/ec2-user/Individual_Project_Cloud_Akmal"
 
@@ -22,12 +29,19 @@ sudo -u ec2-user git clone "$REPO_URL" "$APP_DIR"
 cd "$APP_DIR"
 sudo -u ec2-user npm ci --omit=dev
 
-# Non-secret settings only. The password is fetched from Secrets Manager at startup.
+# Create the database and table if they do not exist yet (safe to run on every instance).
+if [ -n "$DB_PASSWORD" ]; then
+  mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASSWORD" < db/schema.sql
+fi
+
+# App settings. File is readable only by ec2-user (chmod 600).
 cat > "$APP_DIR/.env" <<EOF
 PORT=3000
 DB_HOST=$DB_HOST
 DB_PORT=3306
 DB_NAME=equipment_loans
+DB_USER=$DB_USER
+DB_PASSWORD=$DB_PASSWORD
 DB_SECRET_ID=$DB_SECRET_ID
 AWS_REGION=us-east-1
 EOF
